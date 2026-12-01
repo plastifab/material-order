@@ -366,6 +366,15 @@ btnAdd.addEventListener('click', () => {
   const match = materials.find(m => m.name === selMaterial.value && m.colour === selColour.value && m.gauge === selThickness.value && m.size === selSize.value);
   if (!match) { showStatus('error', 'Could not match material. Please re-select.'); return; }
 
+  const duplicate = orderItems.find(item =>
+    item.material === match.name && item.colour === match.colour &&
+    item.gauge === match.gauge && item.size === match.size && item.jobId === jobId
+  );
+  if (duplicate) {
+    showStatus('error', `Already in order: ${match.name} ${match.colour} ${match.gauge}mm for Job ${jobId}. Update the quantity on the existing item instead.`);
+    return;
+  }
+
   orderItems.push({ material: match.name, colour: match.colour, gauge: match.gauge, size: match.size, length: match.length, width: match.width, qty, jobId, notes: inpNotes.value.trim(), supplier: match.supplier, type: match.type });
   renderOrderList(); clearStatus();
   selMaterial.value = ''; resetSelect(selColour, 'Select colour…'); resetSelect(selThickness, 'Select thickness…'); resetSelect(selSize, 'Select size…');
