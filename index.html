@@ -533,6 +533,7 @@ function renderRecentOrders(orders) {
 function showStatus(type, message) {
   statusBar.className = `status-bar ${type} visible`;
   statusBar.textContent = message;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
   if (type === 'success') setTimeout(() => clearStatus(), 8000);
 }
 function clearStatus() { statusBar.classList.remove('visible'); }
