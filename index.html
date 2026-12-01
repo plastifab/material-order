@@ -431,9 +431,19 @@ async function handleSubmit() {
   btnSubmitSticky.disabled = true; btnSubmitSticky.textContent = 'Submitting…';
   showStatus('loading', 'Sending order to system…');
 
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 20000);
+
   try {
-    const response = await fetch(CONFIG.WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const response = await fetch(CONFIG.WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: controller.signal });
+    clearTimeout(timeoutId);
     if (!response.ok) throw new Error(`Server returned ${response.status}`);
+
+    let successMsg = 'Order submitted. Drafts are being created for GM review.';
+    try {
+      const data = await response.json();
+      if (data && typeof data.message === 'string' && data.message.trim()) successMsg = data.message.trim();
+    } catch (_) {}
 
     // Inject the just-submitted order into the local cache immediately
     // (the Google Sheets published CSV cache may take minutes to update)
@@ -442,18 +452,21 @@ async function handleSubmit() {
       location: payload.location,
       items: payload.items,
     });
-    // Keep only the last N
     if (recentOrdersCache.length > CONFIG.RECENT_ORDERS_COUNT) {
       recentOrdersCache = recentOrdersCache.slice(0, CONFIG.RECENT_ORDERS_COUNT);
     }
     renderRecentOrders(recentOrdersCache);
 
     orderItems = []; renderOrderList();
-    showStatus('success', 'Order submitted. Drafts are being created for GM review.');
+    showStatus('success', successMsg);
     btnSubmit.textContent = 'Submit Order';
     btnSubmitSticky.textContent = 'Submit Order';
   } catch (err) {
-    showStatus('error', `Failed to submit order: ${err.message}. Try again or contact Dan.`);
+    clearTimeout(timeoutId);
+    const msg = err.name === 'AbortError'
+      ? 'The order timed out — the network may be slow. Try again or contact Dan.'
+      : `Failed to submit order: ${err.message}. Try again or contact Dan.`;
+    showStatus('error', msg);
     btnSubmit.disabled = false; btnSubmit.textContent = 'Submit Order';
     btnSubmitSticky.disabled = false; btnSubmitSticky.textContent = 'Submit Order';
     console.error(err);
