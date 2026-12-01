@@ -439,13 +439,18 @@ async function handleSubmit() {
   try {
     const response = await fetch(CONFIG.WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: controller.signal });
     clearTimeout(timeoutId);
-    if (!response.ok) throw new Error(`Server returned ${response.status}`);
+    let responseData = null;
+    try { responseData = await response.json(); } catch (_) {}
+
+    if (!response.ok) {
+      const errMsg = (responseData && typeof responseData.message === 'string' && responseData.message.trim())
+        ? responseData.message.trim()
+        : `Server returned ${response.status}. Try again or contact Dan.`;
+      throw new Error(errMsg);
+    }
 
     let successMsg = 'Order submitted. Drafts are being created for GM review.';
-    try {
-      const data = await response.json();
-      if (data && typeof data.message === 'string' && data.message.trim()) successMsg = data.message.trim();
-    } catch (_) {}
+    if (responseData && typeof responseData.message === 'string' && responseData.message.trim()) successMsg = responseData.message.trim();
 
     // Inject the just-submitted order into the local cache immediately
     // (the Google Sheets published CSV cache may take minutes to update)
