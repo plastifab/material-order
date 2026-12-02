@@ -465,6 +465,8 @@ async function handleSubmit() {
     renderRecentOrders(recentOrdersCache);
 
     orderItems = []; renderOrderList();
+    inpJobId.value = '';
+    document.querySelectorAll('input[name="location"]').forEach(r => r.checked = false);
     showStatus('success', successMsg);
     btnSubmit.textContent = 'Submit Order';
     btnSubmitSticky.textContent = 'Submit Order';
